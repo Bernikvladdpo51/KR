@@ -1,0 +1,28 @@
+<!doctype html><html lang="ru"><meta charset="utf-8">
+<title>Аудитории | ДПО51</title>
+<style>
+body{background:#edf3f7;color:#152e47;font:18px Arial;margin:6% auto;width:85%}
+main{background:white;padding:32px;border-radius:20px}
+select,input,button{padding:10px;font:inherit;border:1px solid #879cab;border-radius:7px}
+label{display:grid;gap:8px;font-size:15px}
+form{display:flex;gap:14px;align-items:end;flex-wrap:wrap}
+button{color:white;background:#096c64}
+table{width:100%;text-align:left;border-collapse:collapse}
+th,td{padding:12px;border-bottom:1px solid #cddce3}
+p{color:#096c64}
+</style><main><p>ДПО51 &nbsp; / &nbsp; Учебный корпус</p>
+<h1>Бронирование аудиторий</h1>
+<form method="post">{% csrf_token %}
+<label>Аудитория<select name="room">
+{% for r in rooms %}<option>{{r}}</option>{% endfor %}</select></label>
+<label>Дата<input type="date" name="day" required></label>
+<label>Начало<select name="slot">
+{% for s in slots %}<option>{{s}}</option>{% endfor %}</select></label>
+<label>Группа<input name="team" maxlength="24" size="10" required></label>
+<button>Забронировать</button></form>
+<p role="status">{{message}}</p><h2>Расписание</h2>
+<table><tr><th>Аудитория</th><th>Дата</th><th>Начало</th><th>Группа</th></tr>
+{% for row in rows %}<tr>
+{% for item in row %}<td>{{item}}</td>{% endfor %}
+</tr>{% endfor %}</table></main></html>
+
