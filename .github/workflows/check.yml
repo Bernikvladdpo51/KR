@@ -1,0 +1,39 @@
+name: Django and PostgreSQL
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      COMPOSE_PROJECT_NAME: kr03
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and start PostgreSQL
+        run: |
+          umask 077
+          echo "PG_KEY=$(openssl rand -hex 24)" > .env
+          echo "APP_KEY=$(openssl rand -hex 40)" >> .env
+          docker build -t kr03:local .
+          docker compose up -d db
+          for i in {1..30}; do
+            docker compose exec -T db pg_isready -h 127.0.0.1 -U rooms && break
+            sleep 2
+          done
+      - name: Test rules and registry
+        run: |
+          docker compose run --rm -T registry python manage.py test rooms -v 2
+          docker compose run --rm -T registry python manage.py migrate --noinput
+          docker compose run --rm -T registry python manage.py shell -c "from rooms.models import Room; [Room.objects.get_or_create(number=n) for n in ('201','305','412')]"
+      - name: Deploy and check booking conflicts
+        run: |
+          docker compose up -d
+          curl --retry 12 --retry-delay 2 --retry-all-errors -fsS http://127.0.0.1:8080/ | grep -q 'Расписание'
+          python3 -m pip install requests
+          python3 demo.py
+      - if: always()
+        run: docker compose down
